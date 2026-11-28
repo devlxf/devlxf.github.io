@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8"><link rel="shortcut icon" href="../html-assets/favicon.png" type="image/vnd.microsoft.icon">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="cache-control" content="no-cache">
+    <title>Editor – Dr. Alexander Ferling</title>
+    <meta name="robots" content="noindex, nofollow">
+    <!-- Styles der Dreikörper-Simulation -->
+    <link href="../SIM_3Body/styles_startseite.css" rel="stylesheet" media="screen">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Verdana, Arial, Geneva, Helvetica, sans-serif;
+            color: #333;
+            background: #ffffff;
+        }
+
+        /* Blaue Kopfleiste (bleibt beim Scrollen oben) */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background-color: #4c708e;
+            height: 80px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: flex-end;
+            padding: 0 24px 8px 0;
+        }
+        .site-header .name {
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 22px;
+            font-family: Verdana, Arial, Geneva, Helvetica, sans-serif;
+        }
+
+        /* Simulation: volle Breite, skaliert mit dem Fenster / Zoom */
+        .sim-wrap {
+            width: 100%;
+            overflow: hidden;
+        }
+        .sim-wrap .ThreeBodyProblem-container { width: 100%; position: relative; }
+        /* Canvas absolut an den Container-Ursprung binden, damit die Pfade
+           (in Canvas-Koordinaten) und die Himmelskörper (absolut zum Container
+           positioniert) exakt denselben Nullpunkt verwenden. Sonst sitzen die
+           Planeten leicht neben der Spitze ihrer Bahn. */
+        .sim-wrap .ThreeBodyProblem-canvas { width: 100%; position: absolute; top: 0; left: 0; }
+
+        /* Apps-Kasten */
+        .apps-section {
+            background-color: #edf0f3;
+            border: 1px solid #4c708e;
+            padding: 15px;
+            margin: 24px 16px;
+            border-radius: 8px;
+        }
+        .apps-section > h2 {
+            color: #4c708e;
+            border-bottom: 2px solid #4c708e;
+            padding-bottom: 5px;
+            margin-top: 0;
+        }
+        .apps-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 16px;
+        }
+        /* Spalte, damit die Kachel die volle (fuer alle gleiche) Zellenhoehe fuellt */
+        .app-card-cell { flex: 1 1 240px; display: flex; flex-direction: column; }
+        .app-tile {
+            background-color: #ffffff;
+            border: 1px solid #4c708e;
+            border-radius: 14px;
+            padding: 24px 18px;
+            box-shadow: 0 1px 5px rgba(76,112,142,0.2);
+            min-height: 320px;
+            text-align: center;
+            flex: 1 1 auto;
+        }
+        .app-tile img { width: 150px; height: 150px; display: inline-block; }
+        .app-tile img.wortmarke { object-fit: contain; }
+        .app-tile .app-title { color: #4c708e; font-weight: bold; font-size: 17px; margin-top: 14px; }
+        .app-tile .app-sub { font-size: 13px; color: #4c708e; }
+        .app-btn {
+            display: inline-block;
+            margin: 4px;
+            padding: 9px 16px;
+            background-color: #4c708e;
+            color: #ffffff;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .app-btn:hover { background-color: #3c5b74; }
+        a.app-link { text-decoration: none; display: flex; flex: 1 1 auto; }
+
+        /* Inhaltsbereich */
+        .content { margin: 24px 16px; }
+        .content > h2 {
+            color: #4c708e;
+            border-bottom: 2px solid #4c708e;
+            padding-bottom: 6px;
+        }
+        .themes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: flex-start;
+            margin-top: 16px;
+        }
+        .theme-col { flex: 1 1 360px; min-width: 300px; }
+        .theme-card {
+            background: #ffffff;
+            border: 1px solid #4c708e;
+            border-radius: 12px;
+            box-shadow: 0 1px 4px rgba(76,112,142,0.18);
+            margin-bottom: 18px;
+            overflow: hidden;
+        }
+        .theme-card h3 {
+            margin: 0;
+            background: #4c708e;
+            color: #ffffff;
+            font-size: 15px;
+            padding: 10px 14px;
+            font-weight: bold;
+        }
+        .theme-card ul { list-style: none; margin: 0; padding: 6px 0; }
+        .theme-card li { margin: 0; }
+        .theme-card li a {
+            display: block;
+            padding: 8px 16px;
+            color: #4c708e;
+            text-decoration: none;
+            font-size: 13px;
+            line-height: 1.4;
+            border-left: 3px solid transparent;
+            transition: background .12s;
+        }
+        .theme-card li a:hover { background: #edf0f3; border-left: 3px solid #4c708e; }
+        .theme-card li + li a { border-top: 1px solid #eef2f5; }
+        .theme-card .tool-body { padding: 10px 16px 12px; font-size: 13px; color: #4c708e; line-height: 1.4; }
+        .theme-card .tool-body .app-btn { margin: 10px 0 0; }
+
+        /* Blaue Fußleiste */
+        .site-footer {
+            background-color: #4c708e;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            font-size: 13px;
+        }
+        .site-footer a {
+            color: #ffffff;
+            text-decoration: none;
+        }
+        .site-footer a:hover { text-decoration: underline; }
+        .site-footer .trenner { margin: 0 10px; opacity: 0.6; }
+    </style>
+</head>
+<body>
+    <!-- Nicht verlinkt, nur für den eigenen Gebrauch (noindex). -->
+    <div class="site-header">
+        <span class="name">Dr. Alexander Ferling – Editor</span>
+    </div>
+
+    <div class="apps-section">
+        <h2>PhysikApps Challenge</h2>
+        <div class="apps-grid">
+            <div class="app-card-cell">
+                <div class="app-tile">
+                    <a href="https://www.alexander-ferling.de/physikapps-challenge/?control" target="_blank" title="Challenge Control öffnen">
+                        <img class="wortmarke" src="../html-assets/PhysikApps-Challenge-Control.png" alt="Challenge Control">
+                    </a>
+                    <div class="app-title">Challenge Control</div>
+                    <div class="app-sub" style="margin-bottom: 14px;">Spiel starten und am Beamer steuern</div>
+                    <div><a class="app-btn" href="https://www.alexander-ferling.de/physikapps-challenge/?control" target="_blank">Control öffnen</a></div>
+                </div>
+            </div>
+            <div class="app-card-cell">
+                <div class="app-tile">
+                    <a href="https://www.alexander-ferling.de/physikapps-challenge/?create" target="_blank" title="Challenge Create öffnen">
+                        <img class="wortmarke" src="../html-assets/PhysikApps-Challenge-Create.png" alt="Challenge Create">
+                    </a>
+                    <div class="app-title">Challenge Create</div>
+                    <div class="app-sub" style="margin-bottom: 14px;">Quizze erstellen und bearbeiten</div>
+                    <div><a class="app-btn" href="https://www.alexander-ferling.de/physikapps-challenge/?create" target="_blank">Create öffnen</a></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="apps-section">
+        <h2>PhysikApps Quiz</h2>
+        <div class="apps-grid">
+            <div class="app-card-cell">
+                <div class="app-tile">
+                    <a href="https://www.alexander-ferling.de/physikapps-quiz/?control" target="_blank" title="Quiz Control öffnen">
+                        <img class="wortmarke" src="../html-assets/PhysikApps-Quiz-Control.png" alt="Quiz Control">
+                    </a>
+                    <div class="app-title">Quiz Control</div>
+                    <div class="app-sub" style="margin-bottom: 14px;">Raum öffnen, Übersicht aller Schüler</div>
+                    <div><a class="app-btn" href="https://www.alexander-ferling.de/physikapps-quiz/?control" target="_blank">Control öffnen</a></div>
+                </div>
+            </div>
+            <div class="app-card-cell">
+                <div class="app-tile">
+                    <a href="https://www.alexander-ferling.de/physikapps-quiz/?create" target="_blank" title="Quiz Create öffnen">
+                        <img class="wortmarke" src="../html-assets/PhysikApps-Quiz-Create.png" alt="Quiz Create">
+                    </a>
+                    <div class="app-title">Quiz Create</div>
+                    <div class="app-sub" style="margin-bottom: 14px;">Quizze mit fünf Fragetypen erstellen</div>
+                    <div><a class="app-btn" href="https://www.alexander-ferling.de/physikapps-quiz/?create" target="_blank">Create öffnen</a></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="apps-section">
+        <h2>Software</h2>
+        <div class="apps-grid">
+            <div class="app-card-cell">
+                <div class="app-tile">
+                    <a href="https://github.com/devlxf/devlxf.github.io/releases/download/software/VolumeBooster.apk" target="_blank" title="Volume Booster öffnen">
+                        <img src="../html-assets/VolumeBooster.svg" alt="Volume Booster">
+                    </a>
+                    <div class="app-title">Volume Booster</div>
+                    <div class="app-sub" style="margin-bottom: 14px;">Android-App: Medienlautstärke über das Maximum (bis +40 dB)</div>
+                    <div><a class="app-btn" href="https://github.com/devlxf/devlxf.github.io/releases/download/software/VolumeBooster.apk" target="_blank">Android herunterladen</a></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="site-footer">
+        <a href="../">Startseite</a>
+        <span class="trenner">|</span>
+        <a href="../datenschutz.html">Datenschutz</a>
+    </div>
+</body>
+</html>
